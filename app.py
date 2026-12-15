@@ -610,15 +610,15 @@ def parse_stanford_xml(xml_content: str):
     return data
 
 
-# ---------------------------------------------------------
+# ---------------------------------------------------------  
 # Sidebar: Seleção de Origem e Filtros
 # ---------------------------------------------------------
 with st.sidebar:
     logo_file = os.path.join(ASSETS_DIR, "logo_arauco.png")
     logo_path = logo_file if os.path.exists(logo_file) else "https://imgs.search.brave.com/1Rq1CHwofyufxAWCsOl73AKbpL_88Dyzo_UpIW77rSI/rs:fit:500:0:1:0/g:ce/aHR0cHM6Ly9hcmF1/Y28uY29tL2NoaWxl/L3dwLWNvbnRlbnQv/dXBsb2Fkcy9zaXRl/cy8xNC8yMDE5LzA0/L2xvZ28tYXJhdWNv/LnBuZw"
     st.image(logo_path, width=170)
-    st.title("SmartForestry")
-    st.caption("StanForD 2010 XML Explorer • Arauco")
+    st.title("SmartForestry_Tecael")
+    st.caption("StanForD 2010 XML Explorer • Tecael")
 
     source_type = st.radio(
         "Origem dos Dados:",
@@ -875,10 +875,10 @@ with st.sidebar:
 # Conteúdo Principal
 # ---------------------------------------------------------
 st.markdown('<div class="main-header">🌲 Dashboard StanForD 2010 (MOM / HPR / FPR)</div>', unsafe_allow_html=True)
-st.markdown('<div class="sub-header">Monitoramento Operacional, Tempos de Máquina e Relatórios de Produção Harvester/Forwarder</div>', unsafe_allow_html=True)
+st.markdown('<div class="sub-header">Monitoreo Operacional, Tiempos de Máquina e Informes de producción Harvester/Forwarder</div>', unsafe_allow_html=True)
 
 if "loaded_xml" not in st.session_state or not st.session_state.loaded_xml:
-    st.info("👈 Selecione um arquivo na barra lateral (via API ou Arquivo Local) para iniciar a visualização.")
+    st.info("👈 Selecione un archivo en la barra lateral (via API o Arcuivo Local) para iniciar la visualización.")
     st.stop()
 
 parsed = parse_stanford_xml(st.session_state.loaded_xml)
@@ -897,8 +897,8 @@ badge_text = f"TIPO: {msg_type.upper()}"
 st.markdown(f"""
 <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 1rem;">
     <span class="{badge_class}">{badge_text}</span>
-    <span style="font-weight: 600; font-size: 1.1rem; color: #1e293b;">Arquivo: {st.session_state.get('loaded_filename', 'Documento XML')}</span>
-    <span style="color: #64748b; font-size: 0.9rem;">| Versão StanForD: {parsed.get('attributes', {}).get('version', '3.x')}</span>
+    <span style="font-weight: 600; font-size: 1.1rem; color: #1e293b;">Archivo: {st.session_state.get('loaded_filename', 'Documento XML')}</span>
+    <span style="color: #64748b; font-size: 0.9rem;">| Versión StanForD: {parsed.get('attributes', {}).get('version', '3.x')}</span>
 </div>
 """, unsafe_allow_html=True)
 
@@ -906,7 +906,7 @@ st.markdown(f"""
 # Cards de Métricas Principais (KPIs)
 # ---------------------------------------------------------
 machine_id = parsed["machine"].get("BaseMachineManufacturerID") or parsed["machine"].get("MachineUserID") or "N/A"
-head_model = parsed["machine"].get("MachineHeadModel") or "N/A"
+head_model = parsed["machine"].get("MachineHeadModel") or  parsed["machine"].get("MachineAttachmentModel") or "N/A"
 base_model = parsed["machine"].get("MachineBaseModel") or "N/A"
 creation_date = parsed["header"].get("CreationDate", "N/A")
 if len(creation_date) > 19:
@@ -934,9 +934,9 @@ with c2:
     if msg_type == "fpr":
         st.markdown(f'<div class="metric-card"><h4>Modelo Máquina</h4><p>{base_model}</p></div>', unsafe_allow_html=True)
     else:
-        st.markdown(f'<div class="metric-card"><h4>Cabeçote</h4><p>{head_model}</p></div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="metric-card"><h4>Cabezal</h4><p>{head_model}</p></div>', unsafe_allow_html=True)
 with c3:
-    st.markdown(f'<div class="metric-card"><h4>Data do Arquivo</h4><p>{creation_date}</p></div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="metric-card"><h4>Fecha del archivo</h4><p>{creation_date}</p></div>', unsafe_allow_html=True)
 with c4:
     if engine_hours is not None:
         st.markdown(f'<div class="metric-card"><h4>Horímetro Motor</h4><p>{engine_hours:.2f} h <span style="font-size:0.8rem;color:#64748b;">({engine_minutes:.0f} min)</span></p></div>', unsafe_allow_html=True)
@@ -944,18 +944,18 @@ with c4:
         st.markdown(f'<div class="metric-card"><h4>Horímetro Motor</h4><p>N/A</p></div>', unsafe_allow_html=True)
 with c5:
     if msg_type == "mom":
-        st.markdown(f'<div class="metric-card"><h4>Horas Operacionais</h4><p>{total_work_hours:.2f} h</p></div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="metric-card"><h4>Horas Operativas</h4><p>{total_work_hours:.2f} h</p></div>', unsafe_allow_html=True)
     elif msg_type == "fpr":
-        st.markdown(f'<div class="metric-card"><h4>Total Viagens / Cargas</h4><p>{total_loads} viagens</p></div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="metric-card"><h4>Total Viajes / Cargas</h4><p>{total_loads} viajes</p></div>', unsafe_allow_html=True)
     else:
-        st.markdown(f'<div class="metric-card"><h4>Árvores / Toras</h4><p>{stems_count}</p></div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="metric-card"><h4>Árboles / Troncos</h4><p>{stems_count}</p></div>', unsafe_allow_html=True)
 with c6:
     if msg_type == "mom":
-        st.markdown(f'<div class="metric-card"><h4>Total Paradas Curtas</h4><p>{total_downtimes}</p></div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="metric-card"><h4>Total Paradas Cortas</h4><p>{total_downtimes}</p></div>', unsafe_allow_html=True)
     elif msg_type == "fpr":
-        st.markdown(f'<div class="metric-card"><h4>Volume Transportado</h4><p>{total_forwarded_vol:.1f} m³ <span style="font-size:0.8rem;color:#64748b;">({total_forwarded_mass_ton:.1f} t)</span></p></div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="metric-card"><h4>Volumen Transportado</h4><p>{total_forwarded_vol:.1f} m³ <span style="font-size:0.8rem;color:#64748b;">({total_forwarded_mass_ton:.1f} t)</span></p></div>', unsafe_allow_html=True)
     else:
-        st.markdown(f'<div class="metric-card"><h4>Espécies Cadastradas</h4><p>{species_count}</p></div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="metric-card"><h4>Especies Registradas</h4><p>{species_count}</p></div>', unsafe_allow_html=True)
 
 st.write("")
 
@@ -963,9 +963,9 @@ st.write("")
 # Abas de Detalhamento
 # ---------------------------------------------------------
 tab_overview, tab_ops, tab_tables, tab_xml = st.tabs([
-    "📊 Visão Geral & Máquina",
-    "⏱️ Operação & Produção",
-    "📋 Tabelas Detalhadas",
+    "📊 Vista General y Máquina",
+    "⏱️ Operación y Producción",
+    "📋 Tablas Detalladas",
     "📝 XML Bruto"
 ])
 
@@ -976,35 +976,35 @@ with tab_overview:
     col_left, col_right = st.columns(2)
 
     with col_left:
-        st.subheader("🚜 Informações da Máquina & Sistema")
+        st.subheader("🚜 Información de Máquina y Sistema")
         mach_df = pd.DataFrame([
             {"Propriedade": "ID Máquina (UserID)", "Valor": parsed["machine"].get("MachineUserID", "-")},
-            {"Propriedade": "Chassi / Serial ID", "Valor": parsed["machine"].get("BaseMachineManufacturerID", "-")},
+            {"Propriedade": "Chasis / Serial ID", "Valor": parsed["machine"].get("BaseMachineManufacturerID", "-")},
             {"Propriedade": "Fabricante Máquina", "Valor": parsed["machine"].get("MachineBaseManufacturer", "-")},
             {"Propriedade": "Modelo Base", "Valor": parsed["machine"].get("MachineBaseModel", "-")},
-            {"Propriedade": "Fabricante Cabeçote", "Valor": parsed["machine"].get("MachineHeadManufacturer", "-")},
-            {"Propriedade": "Modelo Cabeçote", "Valor": parsed["machine"].get("MachineHeadModel", "-")},
+            {"Propriedade": "Fabricante Cabezal", "Valor": parsed["machine"].get("MachineAttachmentManufacturer", "-")},
+            {"Propriedade": "Modelo Cabezal", "Valor": parsed["machine"].get("MachineAttachmentModel", "-")},
             {"Propriedade": "Horímetro Motor (Engine)", "Valor": f"{engine_hours:.2f} h ({engine_minutes:.0f} min)" if engine_hours is not None else "-"},
-            {"Propriedade": "Versão do Software", "Valor": parsed["machine"].get("MachineApplicationVersion", "-")},
-            {"Propriedade": "Versão Criação", "Valor": parsed["header"].get("ApplicationVersionCreated", "-")},
+            {"Propriedade": "Versión de máquina", "Valor": parsed["machine"].get("MachineApplicationVersion", "-")},
+            {"Propriedade": "Versión de aplicación", "Valor": parsed["header"].get("ApplicationVersionCreated", "-")},
             {"Propriedade": "País (CountryCode)", "Valor": parsed["header"].get("CountryCode", "-")},
         ])
         st.dataframe(mach_df, use_container_width=True, hide_index=True)
 
     with col_right:
-        st.subheader("🌲 Talhão / Objeto Florestal")
+        st.subheader("🌲 Parcelas / Objeto Florestal")
         if parsed["objects"]:
             obj_df = pd.DataFrame(parsed["objects"])
             st.dataframe(obj_df, use_container_width=True, hide_index=True)
         else:
             st.info("Nenhum objeto/talhão especificado.")
 
-        st.subheader("👷 Operadores Cadastrados")
+        st.subheader("👷 Operadores registrados")
         if parsed["operators"]:
             op_df = pd.DataFrame(parsed["operators"])
             st.dataframe(op_df, use_container_width=True, hide_index=True)
         else:
-            st.info("Nenhum operador listado.")
+            st.info("No hay operador listado.")
 
         if parsed["deliveries"]:
             st.subheader("🏷️ Entregas / Sortimentos Cadastrados")
@@ -1012,7 +1012,7 @@ with tab_overview:
             st.dataframe(deliv_df, use_container_width=True, hide_index=True)
 
         if parsed["locations"]:
-            st.subheader("📍 Locais de Descarga Cadastrados")
+            st.subheader("📍 Lugares de Descarga registrados")
             loc_df = pd.DataFrame(parsed["locations"])
             st.dataframe(loc_df, use_container_width=True, hide_index=True)
 
