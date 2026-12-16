@@ -571,26 +571,56 @@ def parse_stanford_xml(xml_content: str):
 
             # ProductDefinition (HPR)
             elif m_tag == "ProductDefinition":
-                prod = {
-                    "ProductKey": m_child.findtext(f"{ns}ProductKey", default=""),
-                    "ProductName": m_child.findtext(f"{ns}ProductName", default=""),
-                    "ProductUserID": m_child.findtext(f"{ns}ProductUserID", default=""),
-                    "ProductInfo": m_child.findtext(f"{ns}ProductInfo", default=""),
-                }
+                cla_pro=m_child.find(f"{ns}ClassifiedProductDefinition")
+                if cla_pro is not None:
+                    prod = {
+                        "ProductKey": m_child.findtext(f"{ns}ProductKey", default=""),
+                        "ProductName": cla_pro.findtext(f"{ns}ProductName", default=""),
+                        "ProductUserID": cla_pro.findtext(f"{ns}ProductUserID", default=""),
+                        "ProductInfo": cla_pro.findtext(f"{ns}ProductInfo", default=""),
+                    }
+                else:
+        
+                    prod = {
+                        "ProductKey": m_child.findtext(f"{ns}ProductKey", default=""),
+                        "ProductName": m_child.findtext(f"{ns}ProductName", default=""),
+                        "ProductUserID": m_child.findtext(f"{ns}ProductUserID", default=""),
+                        "ProductInfo": m_child.findtext(f"{ns}ProductInfo", default=""),
+                    }
+
                 data["products"].append(prod)
 
             # Stems / Logs (HPR)
             elif m_tag in ("Stem", "SingleTreeProcessedStem"):
+                stps_child=m_child.find(f"{ns}SingleTreeProcessedStem")
                 stem = {
                     "StemKey": m_child.findtext(f"{ns}StemKey", default=""),
                     "StemNumber": m_child.findtext(f"{ns}StemNumber", default=""),
                     "OperatorKey": m_child.findtext(f"{ns}OperatorKey", default=""),
                     "SpeciesGroupKey": m_child.findtext(f"{ns}SpeciesGroupKey", default=""),
                     "ObjectKey": m_child.findtext(f"{ns}ObjectKey", default=""),
-                    "DBH_mm": float(m_child.findtext(f"{ns}DiameterAtBreastHeight", default="0") or 0),
-                    "Volume_m3": float(m_child.findtext(f"{ns}StemVolume", default="0") or 0),
-                    "Length_cm": float(m_child.findtext(f"{ns}StemLength", default="0") or 0),
+                    "DBH_mm": float(stps_child.findtext(f"{ns}DBH", default="0") or 0),
+                #    "Volume_m3": float(m_child.findtext(f"{ns}StemVolume", default="0") or 0),
+               #     "Length_cm": float(m_child.findtext(f"{ns}StemLength", default="0") or 0),
                 }
+                Vol_m3sub=0
+                Longitud=0
+                
+                for log_M_child in stps_child.findall(f"{ns}Log"):                                                 #stps_child:
+                    lmm=log_M_child.find(f"{ns}LogMeasurement")
+                    if lmm is not None:
+                        Longitud= Longitud + int(lmm.findtext(f"{ns}LogLength")) 
+
+
+                    for log_volume in log_M_child.findall(f"{ns}LogVolume"):
+                        cat = log_volume.findtext(f"{ns}logVolumeCategory")
+                        if cat == "2":
+                            Vol_m3sub += float(log_volume.text)
+
+
+                stem["Longitud_cm"]= Longitud
+                stem["Volumen_m3sub"]=Vol_m3sub
+                
                 data["stems"].append(stem)
 
     # 3. Engine Minutes / Horímetro Motor
@@ -929,7 +959,7 @@ engine_minutes = parsed.get("engine_minutes")
 
 c1, c2, c3, c4, c5, c6 = st.columns(6)
 with c1:
-    st.markdown(f'<div class="metric-card"><h4>Máquina / Chassis</h4><p>{machine_id}</p></div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="metric-card"><h4>Máquina / Chasis</h4><p>{machine_id}</p></div>', unsafe_allow_html=True)
 with c2:
     if msg_type == "fpr":
         st.markdown(f'<div class="metric-card"><h4>Modelo Máquina</h4><p>{base_model}</p></div>', unsafe_allow_html=True)
@@ -1299,94 +1329,94 @@ with tab_ops:
             st.info("Nenhum registro de carga (Load) encontrado no arquivo FPR.")
 
     elif msg_type == "hpr":
-        st.subheader("🪵 Produção Harvester (HPR)")
+        st.subheader("🪵 Producción Cosechadora (HPR)")
 
         if parsed["species"]:
-            st.markdown("#### Espécies Florestais Cadastradas")
+            st.markdown("#### Especies Forestales Registradas")
             df_sp = pd.DataFrame(parsed["species"])
             st.dataframe(df_sp, use_container_width=True, hide_index=True)
 
         if parsed["products"]:
-            st.markdown("#### Definições de Produtos / Sortimentos")
+            st.markdown("#### Definiciones de Produtos / Surtidos")
             df_pr = pd.DataFrame(parsed["products"])
             st.dataframe(df_pr, use_container_width=True, hide_index=True)
 
         if parsed["stems"]:
-            st.markdown("#### Resumo das Árvores / Toras Processadas")
+            st.markdown("#### Resumen de Árboles / Troncos Procesados")
             df_st = pd.DataFrame(parsed["stems"])
             st.dataframe(df_st, use_container_width=True, hide_index=True)
         else:
-            st.info("Este arquivo HPR contém as definições de espécies, cabeçalho e configurações da máquina.")
+            st.info("Este archivo HPR contiene las definiciones de especies, el encabezado y las configuraciones de la máquina.")
 
 
 # ---------------------------------------------------------
 # TAB 3: Tabelas Detalhadas & Exportação
 # ---------------------------------------------------------
 with tab_tables:
-    st.subheader("📥 Exportação de Tabelas em CSV")
+    st.subheader("📥 Exportación de Tablas en CSV")
 
     if parsed["loads"]:
-        with st.expander("🚜 Viagens / Cargas Consolidadas (Loads)", expanded=True):
+        with st.expander("🚜 Viajes / Cargas Consolidadas (Loads)", expanded=True):
             df_ld = pd.DataFrame(parsed["loads"])
             st.dataframe(df_ld, use_container_width=True, hide_index=True)
             csv_ld = df_ld.to_csv(index=False).encode("utf-8")
-            st.download_button("💾 Baixar Cargas Consolidadas (CSV)", csv_ld, "cargas_forwarder.csv", "text/csv")
+            st.download_button("💾 Descargar Cargas Consolidadas (CSV)", csv_ld, "cargas_forwarder.csv", "text/csv")
 
     if parsed["partial_loads"]:
-        with st.expander("📦 Sub-Cargas / Detalhe de Produtos (PartialLoads)", expanded=True):
+        with st.expander("📦 Sub-Cargas / Detalle de Productos (PartialLoads)", expanded=True):
             df_pld = pd.DataFrame(parsed["partial_loads"])
             st.dataframe(df_pld, use_container_width=True, hide_index=True)
             csv_pld = df_pld.to_csv(index=False).encode("utf-8")
-            st.download_button("💾 Baixar Detalhe de Sub-Cargas (CSV)", csv_pld, "partial_loads_forwarder.csv", "text/csv")
+            st.download_button("💾 Descargar Detalle de Sub-Cargas (CSV)", csv_pld, "partial_loads_forwarder.csv", "text/csv")
 
     if parsed["deliveries"]:
-        with st.expander("🏷️ Definições de Entregas (DeliveryDefinition)", expanded=False):
+        with st.expander("🏷️ Definiciones de Entregas (DeliveryDefinition)", expanded=False):
             df_deliv = pd.DataFrame(parsed["deliveries"])
             st.dataframe(df_deliv, use_container_width=True, hide_index=True)
             csv_deliv = df_deliv.to_csv(index=False).encode("utf-8")
-            st.download_button("💾 Baixar Entregas (CSV)", csv_deliv, "entregas_forwarder.csv", "text/csv")
+            st.download_button("💾 Descargar Entregas (CSV)", csv_deliv, "entregas_forwarder.csv", "text/csv")
 
     if parsed["locations"]:
-        with st.expander("📍 Locais de Descarga (LocationDefinition)", expanded=False):
+        with st.expander("📍 Localizaciones de Descarga (LocationDefinition)", expanded=False):
             df_loc = pd.DataFrame(parsed["locations"])
             st.dataframe(df_loc, use_container_width=True, hide_index=True)
             csv_loc = df_loc.to_csv(index=False).encode("utf-8")
-            st.download_button("💾 Baixar Locais (CSV)", csv_loc, "locais_forwarder.csv", "text/csv")
+            st.download_button("💾 Descargar Localizaciones (CSV)", csv_loc, "localizaciones_forwarder.csv", "text/csv")
 
     if parsed["species"]:
-        with st.expander("🌲 Espécies Florestais (SpeciesGroupDefinition)", expanded=False):
+        with st.expander("🌲 Especies Forestales (SpeciesGroupDefinition)", expanded=False):
             df_sp = pd.DataFrame(parsed["species"])
             st.dataframe(df_sp, use_container_width=True, hide_index=True)
             csv_sp = df_sp.to_csv(index=False).encode("utf-8")
-            st.download_button("💾 Baixar Espécies (CSV)", csv_sp, "especies.csv", "text/csv")
+            st.download_button("💾 Descargar Especies (CSV)", csv_sp, "especies.csv", "text/csv")
 
     if parsed["work_times"]:
-        with st.expander("⏱️ Sessões de Trabalho (Work Times)", expanded=False):
+        with st.expander("⏱️ Sesiones de Trabajo (Work Times)", expanded=False):
             df_wt = pd.DataFrame(parsed["work_times"])
             st.dataframe(df_wt, use_container_width=True, hide_index=True)
             csv_wt = df_wt.to_csv(index=False).encode("utf-8")
-            st.download_button("💾 Baixar Tempos de Trabalho (CSV)", csv_wt, "work_times.csv", "text/csv")
+            st.download_button("💾 Descargar Tiempos de Trabajo (CSV)", csv_wt, "work_times.csv", "text/csv")
 
     if parsed.get("machine_downtimes"):
-        with st.expander("🛑 Apontamentos de Paradas e Peças (DownTimes)", expanded=True):
+        with st.expander("🛑 Anotaciones de Paradas y Piezas(DownTimes)", expanded=True):
             df_mdt = pd.DataFrame(parsed["machine_downtimes"])
             st.dataframe(df_mdt, use_container_width=True, hide_index=True)
             csv_mdt = df_mdt.to_csv(index=False).encode("utf-8")
-            st.download_button("💾 Baixar Apontamentos de Paradas (CSV)", csv_mdt, "apontamentos_paradas.csv", "text/csv")
+            st.download_button("💾 Descargar Anotaciones de paradas (CSV)", csv_mdt, "anotaciones_paradas.csv", "text/csv")
 
     if parsed["downtimes"]:
-        with st.expander("🛑 Paradas Curtas (FrequencyShortDownTimes)", expanded=False):
+        with st.expander("🛑 Paradas Cortas (FrequencyShortDownTimes)", expanded=False):
             df_dt = pd.DataFrame(parsed["downtimes"])
             st.dataframe(df_dt, use_container_width=True, hide_index=True)
             csv_dt = df_dt.to_csv(index=False).encode("utf-8")
-            st.download_button("💾 Baixar Paradas Curtas (CSV)", csv_dt, "downtimes_curtas.csv", "text/csv")
+            st.download_button("💾 Descargar Paradas Cortas (CSV)", csv_dt, "downtimes_cortas.csv", "text/csv")
 
     if parsed["objects"]:
-        with st.expander("📍 Objetos / Talhões (ObjectDefinition)", expanded=False):
+        with st.expander("📍 Objetos / Parcelas (ObjectDefinition)", expanded=False):
             df_obj = pd.DataFrame(parsed["objects"])
             st.dataframe(df_obj, use_container_width=True, hide_index=True)
             csv_obj = df_obj.to_csv(index=False).encode("utf-8")
-            st.download_button("💾 Baixar Objetos (CSV)", csv_obj, "objetos.csv", "text/csv")
+            st.download_button("💾 Descargar Objetos (CSV)", csv_obj, "objetos.csv", "text/csv")
 
 
 # ---------------------------------------------------------
