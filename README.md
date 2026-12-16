@@ -124,6 +124,8 @@ python src/scripts/main.py
 | **`.fpr`** | `<ForwardedProduction>` | Forwarder load cycles, partial loads, delivered volumes, gross green mass, unloading landings. |
 | **`.pin`** | `<ProductInstruction>` | Machine bucking matrices, length/diameter cutting instructions sent to the onboard computer. |
 
+## Cambio de idioma a español y añadido compatibilidad con StanforD2010V4p1
+
 ---
 
 ## 🔒 Security
