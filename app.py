@@ -202,7 +202,9 @@ def parse_stanford_xml(xml_content: str):
     # 2. Machine
     machine = root.find(f"{ns}Machine")
     if machine is not None:
+        Vol_m3sob_total=0
         for m_child in machine:
+            
             m_tag = m_child.tag.replace(ns, "")
 
             # Escalares de Machine
@@ -599,29 +601,43 @@ def parse_stanford_xml(xml_content: str):
                     "OperatorKey": m_child.findtext(f"{ns}OperatorKey", default=""),
                     "SpeciesGroupKey": m_child.findtext(f"{ns}SpeciesGroupKey", default=""),
                     "ObjectKey": m_child.findtext(f"{ns}ObjectKey", default=""),
-                    "DBH_mm": float(stps_child.findtext(f"{ns}DBH", default="0") or 0),
-                #    "Volume_m3": float(m_child.findtext(f"{ns}StemVolume", default="0") or 0),
-               #     "Length_cm": float(m_child.findtext(f"{ns}StemLength", default="0") or 0),
+                    "DBH_mm": int(stps_child.findtext(f"{ns}DBH", default="0") or 0),
                 }
                 Vol_m3sub=0
                 Longitud=0
-                
-                for log_M_child in stps_child.findall(f"{ns}Log"):                                                 #stps_child:
+            
+                for log_M_child in stps_child.findall(f"{ns}Log"):                                                
                     lmm=log_M_child.find(f"{ns}LogMeasurement")
                     if lmm is not None:
                         Longitud= Longitud + int(lmm.findtext(f"{ns}LogLength")) 
 
 
                     for log_volume in log_M_child.findall(f"{ns}LogVolume"):
-                        cat = log_volume.findtext(f"{ns}logVolumeCategory")
-                        if cat == "2":
-                            Vol_m3sub += float(log_volume.text)
-
+                        cat = log_volume.findtext(f"{ns}logVolumeCategory", default="")
+                        if not cat:
+                            cat = log_volume.attrib.get("logVolumeCategory", "")
+                        if str(cat).strip() == "m3sub":
+                            try:
+                                Vol_m3sub += float(log_volume.text.strip()) if log_volume.text else 0.0
+                            except (AttributeError, TypeError, ValueError):
+                                pass
 
                 stem["Longitud_cm"]= Longitud
                 stem["Volumen_m3sub"]=Vol_m3sub
-                
                 data["stems"].append(stem)
+                Vol_m3sob_total += Vol_m3sub
+
+        stem={
+                "StemKey": "",
+                "StemNumber": "",
+                "OperatorKey": "",
+                "SpeciesGroupKey": "",
+                "ObjectKey": "",
+                "DBH_mm": "",
+                "Longitud_cm": "Total",
+                "Volumen_m3sub": Vol_m3sob_total,
+            }
+        data["stems"].append(stem)
 
     # 3. Engine Minutes / Horímetro Motor
     engine_minutes_list = []
@@ -700,11 +716,11 @@ with st.sidebar:
                     st.session_state.api_file_list = files if isinstance(files, dict) else {}
                     st.session_state.current_api_type = file_type_api
                     if not st.session_state.api_file_list:
-                        st.warning("Nenhum arquivo encontrado para os filtros.")
+                        st.warning("Ningún archivo encontrado para los filtros.")
                     else:
-                        st.success(f"{len(st.session_state.api_file_list)} arquivos encontrados!")
+                        st.success(f"{len(st.session_state.api_file_list)} archivos encontrados!")
                 except Exception as e:
-                    st.error(f"Erro na requisição: {str(e)}")
+                    st.error(f"Error en la solicitud: {str(e)}")
 
         if st.session_state.get("api_file_list"):
             file_options = list(st.session_state.api_file_list.values())
@@ -725,10 +741,10 @@ with st.sidebar:
                     else:
                         return get_details_fpr(fid)
 
-            st.caption(f"Total encontrado: **{len(file_options)}** arquivos")
+            st.caption(f"Total encontrado: **{len(file_options)}** archivos")
 
             # Botão de download em lote
-            if st.button(f"📥 Baixar Todos em Lote ({len(file_options)} arquivos)", type="secondary", use_container_width=True):
+            if st.button(f"📥 Descargar Todos en Lote ({len(file_options)} archivos)", type="secondary", use_container_width=True):
                 target_dir = os.path.join(DATA_DIR, str(serial_number))
                 os.makedirs(target_dir, exist_ok=True)
                 
@@ -738,7 +754,7 @@ with st.sidebar:
                 total_files = len(file_options)
                 
                 for i, fid in enumerate(file_options):
-                    status_text.caption(f"Baixando ({i+1}/{total_files}): `{fid}`...")
+                    status_text.caption(f"Descargando ({i+1}/{total_files}): `{fid}`...")
                     try:
                         content = fetch_api_content(fid)
                         if content and content.strip():
@@ -753,15 +769,15 @@ with st.sidebar:
                 
                 status_text.empty()
                 progress_bar.empty()
-                st.success(f"✅ {saved_count} de {total_files} arquivos salvos em `{target_dir}`!")
+                st.success(f"✅ {saved_count} de {total_files} archivos guardados en `{target_dir}`!")
 
             st.divider()
 
-            selected_file_id = st.selectbox("Ou selecione um para visualizar:", file_options)
-            save_local = st.checkbox("Salvar cópia local no disco ao abrir", value=True)
+            selected_file_id = st.selectbox("O seleccione uno para visualizar:", file_options)
+            save_local = st.checkbox("Guardar copia local en el disco al abrir", value=True)
 
-            if st.button("⬇️ Baixar e Carregar Detalhes", type="primary", use_container_width=True):
-                with st.spinner("Baixando XML da API..."):
+            if st.button("⬇️ Descargar y cargar detalles", type="primary", use_container_width=True):
+                with st.spinner("Descargando XML de la API..."):
                     try:
                         xml_res = fetch_api_content(selected_file_id)
                         if xml_res:
@@ -775,19 +791,19 @@ with st.sidebar:
                                 full_fpath = os.path.join(target_dir, fname)
                                 with open(full_fpath, "w", encoding="utf-8") as f:
                                     f.write(xml_res)
-                                st.info(f"Salvo localmente em: `{full_fpath}`")
+                                st.info(f"Guardar localmente en: `{full_fpath}`")
                     except Exception as e:
-                        st.error(f"Erro ao baixar detalhes: {str(e)}")
+                        st.error(f"Error al descargar detalles: {str(e)}")
 
     else:
-        st.subheader("📁 Arquivos Locais")
+        st.subheader("📁 Archivos Locales")
         
         # 1. Verificar subpastas em data/
         dados_dir = DATA_DIR
         os.makedirs(dados_dir, exist_ok=True)
         serial_folders = [f for f in os.listdir(dados_dir) if os.path.isdir(os.path.join(dados_dir, f))]
 
-        folder_options = ["Todos os Arquivos", "Pasta de Dados (Raiz)"] + [f"Máquina: {s}" for s in sorted(serial_folders)]
+        folder_options = ["Todos los Archivos", "Pasta de Dados (Raiz)"] + [f"Máquina: {s}" for s in sorted(serial_folders)]
         selected_folder = st.selectbox("Filtrar por Pasta / Serial:", folder_options)
 
         def scan_local_files(dir_path: str, recursive: bool = False):
@@ -827,7 +843,7 @@ with st.sidebar:
         # 3. Filtro por Tipo de Arquivo
         type_filter = st.selectbox(
             "Filtrar por Tipo:",
-            ["Todos", "MOM (Operacional)", "HPR (Produção Harvester)", "FPR (Produção Forwarder)"]
+            ["Todos", "MOM (Operacional)", "HPR (Producción Harvester)", "FPR (Producción Forwarder)"]
         )
 
         # 4. Filtro por Período
@@ -835,12 +851,12 @@ with st.sidebar:
         min_date = min(all_dates) if all_dates else (date.today() - timedelta(days=30))
         max_date = max(all_dates) if all_dates else (date.today() + timedelta(days=1))
 
-        st.caption("Filtrar por Período do Arquivo:")
+        st.caption("Filtrar por período del archivo:")
         col_df1, col_df2 = st.columns(2)
         with col_df1:
             filter_start = st.date_input("De:", value=min_date, key="local_filter_start")
         with col_df2:
-            filter_end = st.date_input("Até:", value=max_date, key="local_filter_end")
+            filter_end = st.date_input("Hasta:", value=max_date, key="local_filter_end")
 
         # 5. Filtrar lista
         filtered_files = []
@@ -861,13 +877,13 @@ with st.sidebar:
         filtered_files.sort(key=lambda x: x["datetime"] or datetime.min, reverse=True)
 
         if not filtered_files:
-            st.warning("Nenhum arquivo encontrado para os filtros selecionados.")
+            st.warning("Ningún archivo encontrado para los filtros selecionados.")
             selected_local = "-- Selecione --"
         else:
             options_paths = [m["path"] for m in filtered_files]
 
             def format_option(p):
-                if p == "-- Selecione --":
+                if p == "-- Seleccione --":
                     return p
                 m = next((item for item in filtered_files if item["path"] == p), None)
                 if m and m["datetime"]:
@@ -876,12 +892,12 @@ with st.sidebar:
                 return os.path.basename(p)
 
             selected_local = st.selectbox(
-                f"Selecione o arquivo ({len(filtered_files)} encontrados):",
-                ["-- Selecione --"] + options_paths,
+                f"Seleccione el archivo ({len(filtered_files)} encontrados):",
+                ["-- Seleccione --"] + options_paths,
                 format_func=format_option
             )
 
-        uploaded_file = st.file_uploader("Ou faça upload de arquivo XML / MOM / HPR / FPR:", type=["xml", "mom", "hpr", "fpr"])
+        uploaded_file = st.file_uploader("O sube un archivo XML / MOM / HPR / FPR:", type=["xml", "mom", "hpr", "fpr"])
 
         if uploaded_file is not None:
             st.session_state.loaded_xml = uploaded_file.read().decode("utf-8", errors="ignore")
@@ -892,8 +908,8 @@ with st.sidebar:
                 st.session_state.loaded_filename = os.path.basename(selected_local)
 
     # Status das Máquinas
-    with st.expander("📡 Status de Conexão das Máquinas"):
-        if st.button("Verificar Máquinas Ativas"):
+    with st.expander("📡 Estado de conexión de las máquinas"):
+        if st.button("Verificar Máquinas Activas"):
             try:
                 machines = get_machines_communicating()
                 st.write(machines)
@@ -927,7 +943,7 @@ badge_text = f"TIPO: {msg_type.upper()}"
 st.markdown(f"""
 <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 1rem;">
     <span class="{badge_class}">{badge_text}</span>
-    <span style="font-weight: 600; font-size: 1.1rem; color: #1e293b;">Archivo: {st.session_state.get('loaded_filename', 'Documento XML')}</span>
+    <span style="font-weight: 600; font-size: 1.1rem; color: #64748b;">Archivo: {st.session_state.get('loaded_filename', 'Documento XML')}</span>
     <span style="color: #64748b; font-size: 0.9rem;">| Versión StanForD: {parsed.get('attributes', {}).get('version', '3.x')}</span>
 </div>
 """, unsafe_allow_html=True)
